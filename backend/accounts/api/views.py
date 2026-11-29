@@ -6,7 +6,7 @@ from accounts.api.serializers import UserSerializer
 from django.contrib.auth.models import User
 from django.contrib.auth import (
     authenticate as django_authenticate,
-    
+    logout as django_logout
 )
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -26,6 +26,12 @@ class AccountViewSet(viewsets.ViewSet):
         if request.user.is_authenticated:
             data["user"] = UserSerializer(request.user).data
         return Response(data)
+
+    @action(methods=["POST"], detail=False)
+    def logout(self, request):
+        django_logout(request)
+        return Response({"success": True})
+        
 
 
         
