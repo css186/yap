@@ -2,7 +2,11 @@ from rest_framework import viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from accounts.api.serializers import LoginSerializer, UserSerializer
+from accounts.api.serializers import (
+    LoginSerializer, 
+    UserSerializer,
+    SignupSerializer
+)
 from django.contrib.auth.models import User
 from django.contrib.auth import (
     login as django_login,
@@ -23,7 +27,7 @@ class AccountViewSet(viewsets.ViewSet):
     """
     API endpoint for user authentication
     """
-    serializer_class = LoginSerializer
+    serializer_class = SignupSerializer
 
     @action(methods=["GET"], detail=False)
     def login_status(self, request):
@@ -53,13 +57,6 @@ class AccountViewSet(viewsets.ViewSet):
         # because it already passed verification
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
-
-        # If user doesn't exist
-        if not User.objects.filter(username=username).exists():
-            return Response({
-                "success": False,
-                "message": "User does not exist."
-            }, status=400)
         
         # Authenticate user
         user = django_authenticate(username=username, password=password)
@@ -75,3 +72,23 @@ class AccountViewSet(viewsets.ViewSet):
             "success": True,
             "user": UserSerializer(user).data,
         })
+
+    @action(methods=["POST"], detail=False)
+    def signup(self, request):
+        serializer = SignupSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                "success": False,
+                "message": "Invalid input.",
+                "errors": serializer.errors,
+            }, status=400)
+
+        # Create a user instance by save()
+        user = serializer.save()
+
+        # Login
+        django_login(request, user)
+        return Response({
+            "sucess": True,
+            "user": UserSerializer(user).data
+        }, status=201)
