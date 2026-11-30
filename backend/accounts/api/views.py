@@ -1,18 +1,20 @@
-from rest_framework import viewsets
-from rest_framework.permissions import AllowAny
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from accounts.api.serializers import (
-    LoginSerializer, 
-    UserSerializer,
-    SignupSerializer
-)
-from django.contrib.auth.models import User
 from django.contrib.auth import (
-    login as django_login,
-    logout as django_logout,
     authenticate as django_authenticate,
 )
+from django.contrib.auth import (
+    login as django_login,
+)
+from django.contrib.auth import (
+    logout as django_logout,
+)
+from django.contrib.auth.models import User
+from rest_framework import permissions, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from accounts.api.serializers import LoginSerializer, SignupSerializer, UserSerializer
+
 
 class UserViewSet(viewsets.ModelViewSet):
     """
@@ -20,13 +22,14 @@ class UserViewSet(viewsets.ModelViewSet):
     """
     queryset = User.objects.all().order_by("-date_joined")
     serializer_class = UserSerializer
-    # permission_classes = [permissions.IsAuthenticated]
+    permission_classes = (permissions.IsAuthenticated,)
 
 
 class AccountViewSet(viewsets.ViewSet):
     """
     API endpoint for user authentication
     """
+    permission_classes = (AllowAny, )
     serializer_class = SignupSerializer
 
     @action(methods=["GET"], detail=False)
@@ -54,7 +57,7 @@ class AccountViewSet(viewsets.ViewSet):
             }, status=400)
 
         # It's better to get data from serializer
-        # because it already passed verification
+        # because it already passed data validation
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
         
@@ -75,7 +78,23 @@ class AccountViewSet(viewsets.ViewSet):
 
     @action(methods=["POST"], detail=False)
     def signup(self, request):
+        """
+        User can user `username`, `email`, and `password` to signup for accounts
+        """
+        # # Bad Implementation
+        # username = request.data.get("username")
+        # if not username:
+        #     return Response("username required.", status=400)
+        # password = request.data.get("password")
+        # if not password:
+        #     return Response("password required.", status=400)
+        # if User.objects.filter(username=username).exists():
+        #     return Response("User already exists.", status=400)
+
+        # It is more elegant to validate data using the serializer
         serializer = SignupSerializer(data=request.data)
+
+        # Validation errors are caught here
         if not serializer.is_valid():
             return Response({
                 "success": False,
