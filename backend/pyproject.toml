@@ -11,3 +11,8 @@ dependencies = [
     "djangorestframework>=3.18.3",
     "mysqlclient>=2.3.2",
 ]
+
+[dependency-groups]
+dev = [
+    "django-debug-toolbar>=8.0.0",
+]

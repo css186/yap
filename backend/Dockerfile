@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-RUN uv sync --locked --no-install-project
+# Exclude dependencies for dev-group
+RUN uv sync --locked --no-install-project --no-dev
 COPY . /app/
 EXPOSE 8000
 CMD ["uv", "run", "python", "manage.py", "runserver", "0.0.0.0:8000"]
