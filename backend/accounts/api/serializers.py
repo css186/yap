@@ -1,7 +1,6 @@
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
-from django.utils.translation import trim_whitespace
 from rest_framework import exceptions, serializers
 from rest_framework.fields import DjangoValidationError
 
@@ -42,7 +41,6 @@ class SignupSerializer(serializers.ModelSerializer):
         min_length=8,
         write_only=True,
         trim_whitespace=False,
-        
     )
     
     email = serializers.EmailField()
