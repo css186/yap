@@ -16,7 +16,7 @@ class LoginSerializer(serializers.Serializer):
         # If user doesn't exist
         if not User.objects.filter(username=attrs["username"].lower()).exists():
             raise exceptions.ValidationError({
-                "message": "User does not exist."
+                "username": "User does not exist."
             })
         return attrs
 
