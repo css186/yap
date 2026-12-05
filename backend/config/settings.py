@@ -95,8 +95,8 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
         "NAME": env("MYSQL_DATABASE"),
-        "USER": env("MYSQL_USER"),
-        "PASSWORD": env("MYSQL_PASSWORD"),
+        "USER": env("DB_USER", default=env("MYSQL_USER")),
+        "PASSWORD": env("DB_PASSWORD", default=env("MYSQL_PASSWORD")),
         "HOST": env("DB_HOST"),
         "PORT": env.int("DB_PORT", default=3306),
         "OPTIONS": {

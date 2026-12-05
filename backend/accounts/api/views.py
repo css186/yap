@@ -112,6 +112,6 @@ class AccountViewSet(viewsets.ViewSet):
         # Login
         django_login(request, user)
         return Response({
-            "sucess": True,
+            "success": True,
             "user": UserSerializer(user).data
         }, status=201)
