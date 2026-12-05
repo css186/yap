@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
-from rest_framework import serializers
-from rest_framework import exceptions
+from rest_framework import exceptions, serializers
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -32,9 +32,10 @@ class SignupSerializer(serializers.ModelSerializer):
 
     # validate() and create() must be rewritten because
     # the default version is not enough.
-    
+
     # Will be invoked when is_valid() is called
     def validate(self, attrs):
+        # Check existence in DB with ORM
         if User.objects.filter(username=attrs["username"].lower()).exists():
             raise exceptions.ValidationError({
                 "message": "This username already exists."
@@ -58,5 +59,3 @@ class SignupSerializer(serializers.ModelSerializer):
             password=password,
         )
         return user
-    
-    
