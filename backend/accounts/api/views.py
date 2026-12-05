@@ -30,7 +30,6 @@ class AccountViewSet(viewsets.ViewSet):
     API endpoint for user authentication
     """
     permission_classes = (AllowAny, )
-    serializer_class = SignupSerializer
 
     @action(methods=["GET"], detail=False)
     def login_status(self, request):
