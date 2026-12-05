@@ -14,11 +14,14 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from rest_framework import routers
+from debug_toolbar.toolbar import debug_toolbar_urls
 
 from accounts.api.views import AccountViewSet, UserViewSet
+
 
 router = routers.DefaultRouter()
 router.register(r"api/users", UserViewSet)
@@ -29,3 +32,7 @@ urlpatterns = [
     path("", include(router.urls)),
     path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
 ]
+
+# Add debug tools if debug mode is on
+if settings.DEBUG:
+    urlpatterns += debug_toolbar_urls()

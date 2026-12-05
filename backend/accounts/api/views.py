@@ -34,7 +34,10 @@ class AccountViewSet(viewsets.ViewSet):
 
     @action(methods=["GET"], detail=False)
     def login_status(self, request):
-        data = {"has_logged_in": request.user.is_authenticated}
+        data = {
+            "has_logged_in": request.user.is_authenticated,
+            "ip": request.META["REMOTE_ADDR"],
+        }
         if request.user.is_authenticated:
             data["user"] = UserSerializer(request.user).data
         return Response(data)
@@ -58,6 +61,8 @@ class AccountViewSet(viewsets.ViewSet):
 
         # It's better to get data from serializer
         # because it already passed data validation
+        # This line prevent IDE error
+        assert isinstance(serializer.validated_data, dict)
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
         
