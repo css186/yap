@@ -33,6 +33,13 @@ class Post(models.Model):
         help_text="Date and time when this post was last updated",
     )
 
+    class Meta:
+        # Create composite index (must be a tuple)
+        indexes = [
+            models.Index(fields=["user", "-created_at"]),
+        ]
+        ordering = ("user", "-created_at")
+
     def __str__(self) -> str:
         return f"{self.created_at} {self.user}: {self.content}"
 

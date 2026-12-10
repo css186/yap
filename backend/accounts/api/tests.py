@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient
+from utils.testcases import TestCase
 
 LOGIN_URL = "/api/accounts/login/"
 LOGOUT_URL = "/api/accounts/logout/"
@@ -7,14 +8,15 @@ SIGNUP_URL = "/api/accounts/signup/"
 LOGIN_STATUS_URL = "/api/accounts/login_status/"
 
 
-class AccountApiTests(APITestCase):
+class AccountApiTests(TestCase):
 
     def setUp(self):
-        self.user = User.objects.create_user(
+        self.user = self.create_user(
             username="admin",
             email="admin@gmail.com",
             password="0000"
         )
+        self.client = APIClient()
 
     def test_login(self):
         # GET is not allowed
