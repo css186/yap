@@ -11,6 +11,16 @@ class PostSerializer(serializers.ModelSerializer):
         model = Post
         fields = ("id", "user", "created_at", "content")
 
-#
-# class PostCreateSerializer(serializers.ModelSerializer):
-#     pass
+
+class PostCreateSerializer(serializers.ModelSerializer):
+    content = serializers.CharField(max_length=255)
+
+    class Meta:
+        model = Post
+        fields = ("content",)
+
+    def create(self, validated_data):
+        user = self.context["request"].user
+        content = validated_data["content"]
+        post = Post.objects.create(user=user, content=content)
+        return post

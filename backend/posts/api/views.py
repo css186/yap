@@ -3,14 +3,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from posts.models import Post
-from posts.api.serializers import PostSerializer
+from posts.api.serializers import PostSerializer, PostCreateSerializer
 class PostViewSet(viewsets.GenericViewSet):
     """
     API endpoint that allows posts to be viewed or created.
     """
     queryset = Post.objects.all()
-    serializer_class = PostSerializer
-
+    serializer_class = PostCreateSerializer
 
     def get_permissions(self):
         # Anyone can see the list of posts, but need to be authenticated to create post
@@ -32,4 +31,17 @@ class PostViewSet(viewsets.GenericViewSet):
         return Response({"posts": serializer.data})
 
     def create(self, request) -> Response:
-        pass
+        serializer = PostCreateSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+
+        if not serializer.is_valid():
+            return Response({
+                "success": False,
+                "message": "Invalid input.",
+                "errors": serializer.errors,
+            }, status=400)
+        # save() will invoke `create` method  in the serializer
+        post = serializer.save()
+        return Response(PostSerializer(post).data, status=200)
