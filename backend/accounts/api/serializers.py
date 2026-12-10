@@ -14,7 +14,7 @@ username_charset_validator = RegexValidator(
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("username", "email")
+        fields = ("id", "username", "email")
 
 
 class LoginSerializer(serializers.Serializer):
