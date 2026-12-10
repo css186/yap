@@ -42,6 +42,7 @@ class PostViewSet(viewsets.GenericViewSet):
                 "message": "Invalid input.",
                 "errors": serializer.errors,
             }, status=400)
+
         # save() will invoke `create` method  in the serializer
         post = serializer.save()
-        return Response(PostSerializer(post).data, status=200)
+        return Response(PostSerializer(post).data, status=201)

@@ -13,7 +13,7 @@ class PostSerializer(serializers.ModelSerializer):
 
 
 class PostCreateSerializer(serializers.ModelSerializer):
-    content = serializers.CharField(max_length=255)
+    content = serializers.CharField(min_length=3, max_length=255)
 
     class Meta:
         model = Post
