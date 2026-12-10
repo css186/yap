@@ -1,6 +1,8 @@
 from django.db import models
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.contrib.auth.models import User
+from datetime import datetime
+from utils.time_helpers import utc_now
 
 class Post(models.Model):
     user = models.ForeignKey(
@@ -30,4 +32,14 @@ class Post(models.Model):
         auto_now=True,
         help_text="Date and time when this post was last updated",
     )
+
+    def __str__(self) -> str:
+        return f"{self.created_at} {self.user}: {self.content}"
+
+    @property
+    def hours_to_now(self):
+        # created_at has time zone, so we cannot deduct directly
+        # delta = datetime.now() - self.created_at
+        delta = utc_now() - self.created_at
+        return delta.seconds // 3600
 

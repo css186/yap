@@ -10,6 +10,7 @@ dependencies = [
     "django-environ>=0.14.0",
     "djangorestframework>=3.18.3",
     "mysqlclient>=2.3.2",
+    "pytz>=2026.6",
 ]
 
 [dependency-groups]
