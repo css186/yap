@@ -1,6 +1,5 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
-from rest_framework.test import APIClient
+from rest_framework.test import APITestCase
 
 LOGIN_URL = "/api/accounts/login/"
 LOGOUT_URL = "/api/accounts/logout/"
@@ -8,18 +7,14 @@ SIGNUP_URL = "/api/accounts/signup/"
 LOGIN_STATUS_URL = "/api/accounts/login_status/"
 
 
-class AccountApiTests(TestCase):
+class AccountApiTests(APITestCase):
 
     def setUp(self):
-        self.client = APIClient()
-        self.user = self.createUser(
+        self.user = User.objects.create_user(
             username="admin",
             email="admin@gmail.com",
             password="0000"
         )
-
-    def createUser(self, username, email, password):
-        return User.objects.create_user(username, email, password)
 
     def test_login(self):
         # GET is not allowed
@@ -29,9 +24,9 @@ class AccountApiTests(TestCase):
         # Missing fields
         response = self.client.post(LOGIN_URL, {})
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(response.data["success"])
-        self.assertIn("username", response.data["errors"])
-        self.assertIn("password", response.data["errors"])
+        self.assertFalse(response.json()["success"])
+        self.assertIn("username", response.json()["errors"])
+        self.assertIn("password", response.json()["errors"])
 
         # Non-existent username
         response = self.client.post(LOGIN_URL, {
@@ -39,21 +34,21 @@ class AccountApiTests(TestCase):
             "password": "0000",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(response.data["success"])
-        self.assertIn("username", response.data["errors"])
+        self.assertFalse(response.json()["success"])
+        self.assertIn("username", response.json()["errors"])
 
         # Wrong password
         response = self.client.post(LOGIN_URL, {
             "username": self.user.username,
-            "password": "wrongpassword",
+            "password": "wrong-password",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(response.data["success"])
-        self.assertEqual(response.data["message"], "Username or password does not match.")
+        self.assertFalse(response.json()["success"])
+        self.assertEqual(response.json()["message"], "Username or password does not match.")
 
         # Verify still not logged in
         response = self.client.get(LOGIN_STATUS_URL)
-        self.assertFalse(response.data["has_logged_in"])
+        self.assertFalse(response.json()["has_logged_in"])
 
         # Successful login
         response = self.client.post(LOGIN_URL, {
@@ -61,15 +56,16 @@ class AccountApiTests(TestCase):
             "password": "0000",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.data["success"])
-        self.assertEqual(response.data["user"], {
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["user"], {
+            "id": self.user.id,
             "username": "admin",
             "email": "admin@gmail.com",
         })
 
         # Verify logged in
         response = self.client.get(LOGIN_STATUS_URL)
-        self.assertTrue(response.data["has_logged_in"])
+        self.assertTrue(response.json()["has_logged_in"])
 
     def test_logout(self):
         # GET is not allowed
@@ -79,7 +75,7 @@ class AccountApiTests(TestCase):
         # Logout when not logged in still succeeds
         response = self.client.post(LOGOUT_URL)
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.data["success"])
+        self.assertTrue(response.json()["success"])
 
         # Login first, then logout
         self.client.post(LOGIN_URL, {
@@ -87,16 +83,16 @@ class AccountApiTests(TestCase):
             "password": "0000",
         })
         response = self.client.get(LOGIN_STATUS_URL)
-        self.assertTrue(response.data["has_logged_in"])
+        self.assertTrue(response.json()["has_logged_in"])
 
         response = self.client.post(LOGOUT_URL)
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.data["success"])
+        self.assertTrue(response.json()["success"])
 
         # Verify logged out
         response = self.client.get(LOGIN_STATUS_URL)
-        self.assertFalse(response.data["has_logged_in"])
-        self.assertNotIn("user", response.data)
+        self.assertFalse(response.json()["has_logged_in"])
+        self.assertNotIn("user", response.json())
 
     def test_login_status(self):
         # POST is not allowed
@@ -106,9 +102,9 @@ class AccountApiTests(TestCase):
         # Unauthenticated status
         response = self.client.get(LOGIN_STATUS_URL)
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.data["has_logged_in"])
-        self.assertIn("ip", response.data)
-        self.assertNotIn("user", response.data)
+        self.assertFalse(response.json()["has_logged_in"])
+        self.assertIn("ip", response.json())
+        self.assertNotIn("user", response.json())
 
         # Authenticated status
         self.client.post(LOGIN_URL, {
@@ -117,9 +113,10 @@ class AccountApiTests(TestCase):
         })
         response = self.client.get(LOGIN_STATUS_URL)
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.data["has_logged_in"])
-        self.assertIn("ip", response.data)
-        self.assertEqual(response.data["user"], {
+        self.assertTrue(response.json()["has_logged_in"])
+        self.assertIn("ip", response.json())
+        self.assertEqual(response.json()["user"], {
+            "id": self.user.id,
             "username": "admin",
             "email": "admin@gmail.com",
         })
@@ -141,8 +138,8 @@ class AccountApiTests(TestCase):
             "email": "not-an-email",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(response.data["success"])
-        self.assertIn("email", response.data["errors"])
+        self.assertFalse(response.json()["success"])
+        self.assertIn("email", response.json()["errors"])
 
         # Username too short (< 6 chars)
         response = self.client.post(SIGNUP_URL, {
@@ -150,7 +147,7 @@ class AccountApiTests(TestCase):
             "username": "short",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("username", response.data["errors"])
+        self.assertIn("username", response.json()["errors"])
 
         # Username too long (> 20 chars)
         response = self.client.post(SIGNUP_URL, {
@@ -158,7 +155,7 @@ class AccountApiTests(TestCase):
             "username": "a" * 21,
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("username", response.data["errors"])
+        self.assertIn("username", response.json()["errors"])
 
         # Username with invalid characters
         response = self.client.post(SIGNUP_URL, {
@@ -166,7 +163,7 @@ class AccountApiTests(TestCase):
             "username": "bad-name!",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("username", response.data["errors"])
+        self.assertIn("username", response.json()["errors"])
 
         # Username entirely numeric
         response = self.client.post(SIGNUP_URL, {
@@ -174,7 +171,7 @@ class AccountApiTests(TestCase):
             "username": "123456",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("username", response.data["errors"])
+        self.assertIn("username", response.json()["errors"])
 
         # Duplicate email (case-insensitive against setUp user)
         response = self.client.post(SIGNUP_URL, {
@@ -182,7 +179,7 @@ class AccountApiTests(TestCase):
             "email": "ADMIN@GMAIL.COM",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("email", response.data["errors"])
+        self.assertIn("email", response.json()["errors"])
 
         # Password too short (< 8 chars)
         response = self.client.post(SIGNUP_URL, {
@@ -190,7 +187,7 @@ class AccountApiTests(TestCase):
             "password": "Abc!123",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.data["errors"])
+        self.assertIn("password", response.json()["errors"])
 
         # Password entirely numeric
         response = self.client.post(SIGNUP_URL, {
@@ -198,7 +195,7 @@ class AccountApiTests(TestCase):
             "password": "1234567890",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.data["errors"])
+        self.assertIn("password", response.json()["errors"])
 
         # Password too common
         response = self.client.post(SIGNUP_URL, {
@@ -206,7 +203,7 @@ class AccountApiTests(TestCase):
             "password": "password",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.data["errors"])
+        self.assertIn("password", response.json()["errors"])
 
         # Password too similar to username
         response = self.client.post(SIGNUP_URL, {
@@ -214,22 +211,23 @@ class AccountApiTests(TestCase):
             "password": "Someone_1!",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.data["errors"])
+        self.assertIn("password", response.json()["errors"])
 
         # Successful signup
         response = self.client.post(SIGNUP_URL, valid_data)
         self.assertEqual(response.status_code, 201)
-        self.assertTrue(response.data["success"])
-        self.assertEqual(response.data["user"], {
+        self.assertTrue(response.json()["success"])
+        created_user = User.objects.get(username="someone_1")
+        self.assertEqual(response.json()["user"], {
+            "id": created_user.id,
             "username": "someone_1",
             "email": "someone@example.com",
         })
-        self.assertTrue(User.objects.filter(username="someone_1").exists())
 
         # Verify user is logged in after signup
         status_response = self.client.get(LOGIN_STATUS_URL)
-        self.assertTrue(status_response.data["has_logged_in"])
-        self.assertEqual(status_response.data["user"]["username"], "someone_1")
+        self.assertTrue(status_response.json()["has_logged_in"])
+        self.assertEqual(status_response.json()["user"]["username"], "someone_1")
 
         # Duplicate username (case-insensitive against newly created user)
         response = self.client.post(SIGNUP_URL, {
@@ -238,4 +236,4 @@ class AccountApiTests(TestCase):
             "password": "StrongPassword!99",
         })
         self.assertEqual(response.status_code, 400)
-        self.assertIn("username", response.data["errors"])
+        self.assertIn("username", response.json()["errors"])
