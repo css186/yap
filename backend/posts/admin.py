@@ -1,5 +1,5 @@
 from django.contrib import admin
-from posts.models import Post
+from posts.api.models import Post
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):

@@ -2,7 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from posts.models import Post
+from posts.api.models import Post
 from posts.api.serializers import PostSerializer, PostCreateSerializer
 class PostViewSet(viewsets.GenericViewSet):
     """

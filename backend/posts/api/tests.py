@@ -1,7 +1,7 @@
 from datetime import timedelta
 from utils.time_helpers import utc_now
 from utils.testcases import TestCase
-from posts.models import Post
+from posts.api.models import Post
 
 from rest_framework.test import APIClient
 
