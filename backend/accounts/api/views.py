@@ -8,7 +8,7 @@ from django.contrib.auth import (
     logout as django_logout,
 )
 from django.contrib.auth.models import User
-from rest_framework import permissions, viewsets
+from rest_framework import permissions, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -39,12 +39,12 @@ class AccountViewSet(viewsets.ViewSet):
         }
         if request.user.is_authenticated:
             data["user"] = UserSerializer(request.user).data
-        return Response(data)
+        return Response(data, status=status.HTTP_200_OK)
 
     @action(methods=["POST"], detail=False)
     def logout(self, request):
         django_logout(request)
-        return Response({"success": True})
+        return Response({"success": True}, status=status.HTTP_200_OK)
 
     @action(methods=["POST"], detail=False)
     def login(self, request):
@@ -56,7 +56,7 @@ class AccountViewSet(viewsets.ViewSet):
                 "success": False,
                 "message": "Invalid input.",
                 "errors": serializer.errors,
-            }, status=400)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         # It's better to get data from serializer
         # because it already passed data validation
@@ -71,14 +71,14 @@ class AccountViewSet(viewsets.ViewSet):
             return Response({
                 "success": False,
                 "message": "Username or password does not match."
-            }, status=400)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         django_login(request, user)
         
         return Response({
             "success": True,
             "user": UserSerializer(user).data,
-        })
+        }, status=status.HTTP_200_OK)
 
     @action(methods=["POST"], detail=False)
     def signup(self, request):
@@ -104,7 +104,7 @@ class AccountViewSet(viewsets.ViewSet):
                 "success": False,
                 "message": "Invalid input.",
                 "errors": serializer.errors,
-            }, status=400)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         # Create a user instance by save()
         user = serializer.save()
@@ -114,4 +114,4 @@ class AccountViewSet(viewsets.ViewSet):
         return Response({
             "success": True,
             "user": UserSerializer(user).data
-        }, status=201)
+        }, status=status.HTTP_201_CREATED)
