@@ -21,6 +21,7 @@ from rest_framework import routers
 from debug_toolbar.toolbar import debug_toolbar_urls
 
 from accounts.api.views import AccountViewSet, UserViewSet
+from friendships.api.views import FriendshipViewSet
 from posts.api.views import PostViewSet
 
 
@@ -28,6 +29,7 @@ router = routers.DefaultRouter()
 router.register(r"api/users", UserViewSet)
 router.register(r"api/accounts", AccountViewSet, basename="accounts")
 router.register(r"api/posts", PostViewSet, basename="posts")
+router.register(r"api/friendships", FriendshipViewSet, basename="friendships")
 
 urlpatterns = [
     path('admin/', admin.site.urls),

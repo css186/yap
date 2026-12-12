@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     # Project apps
     "accounts",
     "posts",
+    "friendships",
 ]
 
 # REST PAGINATION

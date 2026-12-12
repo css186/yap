@@ -1,6 +1,6 @@
 from django.test import TestCase as DjangoTestCase
 from django.contrib.auth.models import User
-from posts.models import Post
+from posts.api.models import Post
 
 
 class TestCase(DjangoTestCase):

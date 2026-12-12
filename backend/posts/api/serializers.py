@@ -1,6 +1,6 @@
 
 from rest_framework import serializers
-from posts.models import Post
+from posts.api.models import Post
 from accounts.api.serializers import UserSerializerForPosts
 
 
