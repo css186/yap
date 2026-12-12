@@ -75,14 +75,14 @@ class FriendshipViewSet(viewsets.GenericViewSet):
         :return: All the following users in JSON
         """
         # check PK existence
-        _, err = self._check_pk_exists(pk=pk)
+        target_user, err = self._check_pk_exists(pk=pk)
         if err:
             return err
 
         # 1. Get the users that pk follows (i.e., pk points at whom)
         following_data = (
             Friendship.objects
-            .filter(from_user_id=pk)
+            .filter(from_user_id=target_user.id)
             .select_related("to_user")
             .order_by("-created_at")
         )
@@ -156,13 +156,13 @@ class FriendshipViewSet(viewsets.GenericViewSet):
         :return: Response in JSON
         """
         # check PK existence
-        _, err = self._check_pk_exists(pk=pk)
+        target_user, err = self._check_pk_exists(pk=pk)
         if err:
             return err
 
         serializer = CreateFriendshipSerializer(data={
             "from_user_id": request.user.id,
-            "to_user_id": pk,
+            "to_user_id": target_user.id,
         })
 
         if not serializer.is_valid():
@@ -183,6 +183,34 @@ class FriendshipViewSet(viewsets.GenericViewSet):
             status=status.HTTP_201_CREATED
         )
 
+    @action(methods=["POST"], detail=True, permission_classes=[IsAuthenticated])
+    def unfollow(self, request, pk):
+        """
+        Endpoint to unfollow target user(pk)
+        :param request: API request
+        :param pk: user_id
+        :return: Response in JSON
+        """
+        target_user, err = self._check_pk_exists(pk=pk)
+        if err:
+            return err
+
+        if request.user.id == target_user.id:
+            return Response({
+                "success": False,
+                "message": "You cannot unfollow yourself.",
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # .delete() will return how many records are deleted
+        deleted, _ = Friendship.objects.filter(
+            from_user_id=request.user.id,
+            to_user_id=target_user.id
+        ).delete()
+
+        return Response({
+            "success": True,
+            "deleted": deleted,
+        }, status=status.HTTP_200_OK)
 
 
     def list(self, request):
