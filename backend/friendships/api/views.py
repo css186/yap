@@ -5,31 +5,43 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from friendships.api.models import Friendship
-from friendships.api.serializers import FollowerSerializer, FollowingSerializer
+from friendships.api.serializers import (
+    FollowerSerializer,
+    FollowingSerializer,
+    CreateFriendshipSerializer,
+)
 
 class FriendshipViewSet(viewsets.GenericViewSet):
     """
     Endpoint for following and unfollowing users
     """
+    serializer_class = CreateFriendshipSerializer
     # Get all users
     queryset = User.objects.all()
+    # Unified PK validation check (check something like /api/friendships/abc/...)
+    lookup_value_regex = r"[0-9]+"
 
     """
-     /api/firendships/<user_id>/follow/
+     /api/friendships/<user_id>/follow/
     <user_id>: the ID of the user that current user wants to follow
     """
     @action(methods=["GET"], detail=True, permission_classes=[AllowAny])
     def followers(self, request, pk):
         """
         Endpoint to get all the followers:
-        GET /api/firendships/<user_id>/followers/
+        GET /api/friendships/<user_id>/followers/
 
-        set `detail=True`: Django will automatically invoke self.get_object()
-        and use the <user_id> as PK to query the DB
+        set `detail=True`: DRF routes the URL with <pk> and passes `pk` to the method.
+        (Note: `self.get_object()` is NOT invoked automatically; call it explicitly if needed.)
         :param request: API request
         :param pk: user_id
         :return: All followers in JSON
         """
+        # check PK existence
+        _, err = self._check_pk_exists(pk=pk)
+        if err:
+            return err
+
         # 1. Get users who follow PK (i.e., users points to pk)
         followers_data = (
             Friendship.objects
@@ -57,11 +69,16 @@ class FriendshipViewSet(viewsets.GenericViewSet):
     def followings(self, request, pk):
         """
         Endpoint to get all the following users:
-        GET /api/firendships/<user_id>/followings/
+        GET /api/friendships/<user_id>/followings/
         :param request: API request
         :param pk: user_id
         :return: All the following users in JSON
         """
+        # check PK existence
+        _, err = self._check_pk_exists(pk=pk)
+        if err:
+            return err
+
         # 1. Get the users that pk follows (i.e., pk points at whom)
         following_data = (
             Friendship.objects
@@ -92,8 +109,10 @@ class FriendshipViewSet(viewsets.GenericViewSet):
         :param pk: user_id
         :return: Relationship response in JSON
         """
-        # Get user using PK
-        target_user = self.get_object()
+        # check PK existence
+        target_user, err = self._check_pk_exists(pk=pk)
+        if err:
+            return err
 
         # Early return on looking up the same person
         if request.user.id == target_user.id:
@@ -128,6 +147,35 @@ class FriendshipViewSet(viewsets.GenericViewSet):
             status=status.HTTP_200_OK
         )
 
+    @action(methods=["POST"], detail=True, permission_classes=[IsAuthenticated])
+    def follow(self, request, pk):
+        """
+        Endpoint that let request user follows target user(pk)
+        :param request: API request
+        :param pk: user_id
+        :return: Response in JSON
+        """
+        # check PK existence
+        _, err = self._check_pk_exists(pk=pk)
+        if err:
+            return err
+
+        serializer = CreateFriendshipSerializer(data={
+            "from_user_id": request.user.id,
+            "to_user_id": pk,
+        })
+
+        if not serializer.is_valid():
+            return Response({
+                "success": False,
+                "message": "Invalid Request",
+                "errors": serializer.errors,
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer.save()
+        return Response({"success": True}, status=status.HTTP_201_CREATED)
+
+
 
     def list(self, request):
         """
@@ -156,5 +204,18 @@ class FriendshipViewSet(viewsets.GenericViewSet):
             ids.add(record.to_user_id)
         return ids
 
+    def _check_pk_exists(self, pk: str | int) -> tuple[User, None] | tuple[None, Response]:
+        """
+        Helper method to check if pk exists in DB
+        :param pk: primary key (user_id)
+        :return: the user queried and the response (return error msg if not found)
+        """
+        target_user = User.objects.filter(pk=pk).first()
+        if not target_user:
+            return None, Response({
+                "success": False,
+                "message": "User does not exist",
+            }, status=status.HTTP_404_NOT_FOUND)
+        return target_user, None
 
 
