@@ -5,22 +5,20 @@ from django.contrib.auth.models import User
 class Friendship(models.Model):
     """
     Define the following-follower relationship
-    <follower> follows <followed_user>
+    <from_user> follows <to_user>
     """
-    follower = models.ForeignKey(
+    from_user = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
-        # the user filter his following users using `following_friendship`
         related_name="following_friendships",
-        help_text="The user who follows others",
+        help_text="The user who initiates the follow",
     )
 
-    followed_user = models.ForeignKey(
+    to_user = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
-        # the user filter his followers using `follower_friendship`
         related_name="follower_friendships",
         help_text="The user being followed",
     )
@@ -33,18 +31,18 @@ class Friendship(models.Model):
     class Meta:
         indexes = [
             # Get all the users I followed, ordered by time
-            models.Index(fields=["follower_id", "created_at"]),
+            models.Index(fields=["from_user_id", "created_at"]),
             # Get all the users that followed me, ordered by time
-            models.Index(fields=["followed_user_id", "created_at"]),
+            models.Index(fields=["to_user_id", "created_at"]),
         ]
         # To prevent duplicated relationships (e.g., high concurrency)
         # Deduplicate at DB level.
         constraints = [
             models.UniqueConstraint(
-                fields=["follower_id", "followed_user_id"],
-                name="unique_follower_followed_user",
+                fields=["from_user_id", "to_user_id"],
+                name="unique_from_user_to_user",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.follower} followed {self.followed_user}"
+        return f"{self.from_user}: {self.from_user_id} followed {self.to_user}: {self.to_user_id}"

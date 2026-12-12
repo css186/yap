@@ -21,6 +21,10 @@ class UserSerializerForPosts(serializers.ModelSerializer):
         model = User
         fields = ("id", "username")
 
+class UserSerializerForFriendships(UserSerializerForPosts):
+    pass
+
+
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField()
