@@ -45,3 +45,38 @@ class FollowingSerializer(serializers.ModelSerializer):
         # Example: A follows B, C is the viewer watching A's following list
         # If B's ID is in C's following list, return True because C is also following B
         return friendship.to_user_id in following_ids
+
+class CreateFriendshipSerializer(serializers.ModelSerializer):
+    from_user_id = serializers.IntegerField()
+    to_user_id = serializers.IntegerField()
+
+    class Meta:
+        model = Friendship
+        fields = ("from_user_id", "to_user_id")
+
+
+    def validate(self, attrs):
+        user_id = attrs["from_user_id"]
+        target_id = attrs["to_user_id"]
+
+        # Raise exception if same user_id is found
+        if user_id == target_id:
+            raise serializers.ValidationError({
+                "message": "You cannot follow yourself."
+            })
+
+        is_following = Friendship.objects.filter(from_user_id=user_id, to_user_id=target_id).exists()
+        if is_following:
+            raise serializers.ValidationError({
+                "message": "You already followed this user."
+            })
+
+        return attrs
+
+
+    def create(self, validated_data):
+        return Friendship.objects.create(
+            from_user_id=validated_data["from_user_id"],
+            to_user_id=validated_data["to_user_id"],
+        )
+
