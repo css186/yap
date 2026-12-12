@@ -172,8 +172,16 @@ class FriendshipViewSet(viewsets.GenericViewSet):
                 "errors": serializer.errors,
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer.save()
-        return Response({"success": True}, status=status.HTTP_201_CREATED)
+        instance = serializer.save()
+
+        return Response(
+            FollowingSerializer(
+                instance,
+                # Add context to match Following serializer format
+                context={"following_ids": {instance.to_user_id}},
+            ).data,
+            status=status.HTTP_201_CREATED
+        )
 
 
 
